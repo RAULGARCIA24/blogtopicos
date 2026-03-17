@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hilos en Computación - Guía Definitiva</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Fira+Code&display=swap');
+
+        body {
+            background-color: #030303;
+            color: #d1d5db;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Rastro de luz dinámico */
+        #cursor-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, rgba(147, 51, 234, 0.05) 30%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+        }
+
+        .glass-card {
+            background: rgba(15, 15, 20, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            background: rgba(20, 20, 30, 0.8);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 300% 300%;
+            animation: gradient-shift 8s ease infinite;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s ease-out;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .nav-link {
+            position: relative;
+            transition: color 0.3s;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: #3b82f6;
+            transition: width 0.3s;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(to right, #3b82f6, #a855f7);
+            z-index: 100;
+            width: 0%;
+        }
+
+        code { font-family: 'Fira Code', monospace; }
+
+        .custom-list li::before {
+            content: "→";
+            color: #3b82f6;
+            font-weight: bold;
+            display: inline-block;
+            width: 1.5em;
+        }
+    </style>
+</head>
+<body class="selection:bg-purple-500/30">
+
+    <div class="progress-bar" id="reading-progress"></div>
+    <div id="cursor-glow"></div>
+
+    <nav class="fixed left-6 top-1/2 -translate-y-1/2 hidden xl:flex flex-col gap-6 z-50 text-xs font-bold uppercase tracking-widest text-gray-500">
+        <a href="#inicio" class="nav-link hover:text-blue-500">Inicio</a>
+        <a href="#conceptos" class="nav-link hover:text-blue-500">Conceptos</a>
+        <a href="#comparativa" class="nav-link hover:text-blue-500">Flujos</a>
+        <a href="#estados" class="nav-link hover:text-blue-500">Estados</a>
+        <a href="#control" class="nav-link hover:text-blue-500">Control</a>
+        <a href="#sincronizacion" class="nav-link hover:text-blue-500">Sincronización</a>
+    </nav>
+
+    <div class="relative z-10 max-w-5xl mx-auto px-6 py-24">
+        
+        <header id="inicio" class="text-center mb-32 reveal">
+            <div class="inline-block px-4 py-1 border border-blue-500/30 rounded-full text-blue-400 text-xs font-bold tracking-widest uppercase mb-6 bg-blue-500/5">
+                Arquitectura de Sistemas de Alto Rendimiento
+            </div>
+            <h1 class="text-6xl md:text-8xl font-black mb-8 gradient-text leading-tight">
+                Multithreading <br> Avanzado
+            </h1>
+            <p class="text-xl md:text-2xl text-gray-400 max-w-3xl mx-auto leading-relaxed">
+                Una inmersión profunda en la ejecución paralela, la gestión de recursos compartidos y la optimización de procesos en la computación moderna.
+            </p>
+            <div class="mt-12 flex flex-wrap justify-center gap-8 text-sm text-gray-500 border-y border-white/5 py-6">
+                <span class="flex items-center gap-2"><strong class="text-white">Autor:</strong> Tech Blog</span>
+                <span class="flex items-center gap-2"><strong class="text-white">Nivel:</strong> Intermedio-Avanzado</span>
+                <span class="flex items-center gap-2"><strong class="text-white">Lectura:</strong> 15 min</span>
+            </div>
+        </header>
+
+        <section class="mb-32 reveal">
+            <div class="glass-card p-10 md:p-14 rounded-[2rem] border-white/10 relative overflow-hidden">
+                <h2 class="text-3xl font-bold mb-8 text-white">El paradigma de la simultaneidad</h2>
+                <div class="max-w-none text-gray-300 text-lg leading-relaxed space-y-6">
+                    <p>
+                        En la era de los procesadores modernos, escribir código secuencial es desperdiciar el hardware. El éxito reside en orquestar múltiples tareas que operan de forma simultánea pero segura.
+                    </p>
+                    <p>
+                        Pasar del flujo único al múltiple requiere entender la memoria compartida y los riesgos de integridad de datos.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <div class="space-y-40">
+            <section id="conceptos" class="reveal">
+                <div class="flex flex-col md:flex-row gap-12 items-start">
+                    <div class="md:w-1/2">
+                        <h3 class="text-blue-500 font-black text-6xl opacity-20 mb-2">01</h3>
+                        <h2 class="text-4xl font-bold mb-6 text-white">Anatomía de un Hilo</h2>
+                        <ul class="custom-list space-y-4 text-gray-300">
+                            <li><strong>Espacio de código:</strong> Las instrucciones del programa.</li>
+                            <li><strong>Datos globales:</strong> Variables estáticas y montículo (heap).</li>
+                            <li><strong>Recursos del SO:</strong> Archivos abiertos y señales.</li>
+                        </ul>
+                    </div>
+                    <div class="md:w-1/2 glass-card p-8 rounded-2xl flex flex-col items-center justify-center">
+                        <div class="flex gap-4 mb-4">
+                            <div class="w-12 h-12 rounded-full border border-blue-500 flex items-center justify-center text-blue-500">H1</div>
+                            <div class="w-12 h-12 rounded-full border border-purple-500 flex items-center justify-center text-purple-500">H2</div>
+                        </div>
+                        <div class="w-full h-8 bg-gray-800 rounded flex items-center justify-center text-[10px] uppercase font-bold">Memoria Compartida</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="comparativa" class="reveal">
+                <h2 class="text-4xl font-bold mb-12 text-center">Modelos de Ejecución</h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="glass-card p-8 rounded-3xl border-red-500/20">
+                        <h3 class="text-2xl font-bold text-red-400 mb-4">Single Thread</h3>
+                        <p class="text-gray-400 text-sm">Ejecución lineal. Una sola falla o espera detiene todo el proceso.</p>
+                    </div>
+                    <div class="glass-card p-8 rounded-3xl border-green-500/20">
+                        <h3 class="text-2xl font-bold text-green-400 mb-4">Multi Thread</h3>
+                        <p class="text-gray-400 text-sm">Paralelismo real. La CPU trabaja en múltiples frentes a la vez.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="estados" class="reveal">
+                <div class="glass-card p-10 rounded-3xl text-center">
+                    <h2 class="text-3xl font-bold mb-10">Ciclo de Vida</h2>
+                    <div class="flex justify-center gap-4 text-xs">
+                        <span class="px-4 py-2 border border-gray-700 rounded-full">NUEVO</span>
+                        <span class="px-4 py-2 border border-blue-500 rounded-full text-blue-400">CORRIENDO</span>
+                        <span class="px-4 py-2 border border-yellow-500 rounded-full text-yellow-400">ESPERA</span>
+                        <span class="px-4 py-2 border border-red-500 rounded-full text-red-400">FINALIZADO</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sincronizacion" class="reveal">
+                <h2 class="text-4xl font-bold mb-12">Sincronización Crítica</h2>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="glass-card p-6 rounded-2xl">
+                        <h4 class="font-bold text-blue-500 mb-2">Locks</h4>
+                        <p class="text-xs text-gray-500">Garantizan exclusión mutua.</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl">
+                        <h4 class="font-bold text-purple-500 mb-2">Semáforos</h4>
+                        <p class="text-xs text-gray-500">Control de acceso múltiple.</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl">
+                        <h4 class="font-bold text-pink-500 mb-2">Monitores</h4>
+                        <p class="text-xs text-gray-500">Sincronización de alto nivel.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="mt-48 pt-16 border-t border-white/10 reveal text-center">
+            <h2 class="text-4xl font-bold mb-8 gradient-text">El futuro es asíncrono</h2>
+            <div class="mt-12 p-8 bg-blue-600/5 rounded-3xl border border-blue-500/10 inline-block">
+                <p class="text-gray-400 mb-6">Suscríbete para recibir más contenido técnico.</p>
+                <div class="flex gap-2">
+                    <input type="email" placeholder="tu@email.com" class="bg-black border border-white/10 px-4 py-2 rounded-lg text-sm">
+                    <button class="bg-white text-black font-bold px-4 py-2 rounded-lg text-sm">Enviar</button>
+                </div>
+            </div>
+            <p class="mt-20 text-xs text-gray-600">© 2024 TechThreads Blog</p>
+        </footer>
+    </div>
+
+    <script>
+        const glow = document.getElementById('cursor-glow');
+        window.addEventListener('mousemove', (e) => {
+            glow.animate({ left: `${e.clientX}px`, top: `${e.clientY}px` }, { duration: 800, fill: "forwards" });
+        });
+
+        window.addEventListener('scroll', () => {
+            const progress = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+            document.getElementById('reading-progress').style.width = `${progress}%`;
+        });
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
